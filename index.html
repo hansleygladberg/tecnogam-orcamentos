@@ -1,0 +1,966 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gerador de Orçamento - Tecnogam</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --primary: #1a1a2e;
+    --primary-light: #16213e;
+    --accent: #0f3460;
+    --accent-bright: #e94560;
+    --bg: #f8f9fc;
+    --card: #ffffff;
+    --text: #2d3436;
+    --text-light: #636e72;
+    --border: #e1e5eb;
+    --success: #00b894;
+    --success-dark: #00a381;
+    --warning: #fdcb6e;
+    --danger: #d63031;
+    --shadow: 0 2px 20px rgba(0,0,0,0.06);
+    --shadow-hover: 0 8px 30px rgba(0,0,0,0.12);
+    --radius: 12px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Inter', -apple-system, sans-serif; background: var(--bg); color: var(--text); }
+
+  /* ===== HEADER / NAVBAR ===== */
+  .top-bar {
+    background: linear-gradient(135deg, var(--primary) 0%, var(--primary-light) 50%, var(--accent) 100%);
+    padding: 18px 0;
+    box-shadow: 0 4px 20px rgba(26,26,46,0.3);
+    position: sticky; top: 0; z-index: 100;
+  }
+  .top-bar-inner {
+    max-width: 960px; margin: 0 auto; padding: 0 24px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .logo-area { display: flex; align-items: center; gap: 14px; }
+  .logo-circle {
+    width: 46px; height: 46px; background: #fff; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+  }
+  .logo-circle svg { width: 40px; height: 40px; }
+  .logo-text { color: #fff; font-size: 1.5em; font-weight: 800; letter-spacing: 1px; }
+  .logo-sub { color: rgba(255,255,255,0.7); font-size: 0.72em; font-weight: 400; letter-spacing: 0; display: block; margin-top: 1px; }
+  .top-bar-actions { display: flex; gap: 8px; }
+
+  /* ===== CONTAINER ===== */
+  .container { max-width: 960px; margin: 0 auto; padding: 28px 24px 60px; }
+
+  /* ===== CARDS ===== */
+  .card {
+    background: var(--card); border-radius: var(--radius); padding: 28px 32px;
+    box-shadow: var(--shadow); margin-bottom: 22px;
+    border: 1px solid var(--border);
+    transition: box-shadow 0.3s;
+  }
+  .card:hover { box-shadow: var(--shadow-hover); }
+  .card-header {
+    display: flex; align-items: center; gap: 10px;
+    margin-bottom: 22px; padding-bottom: 14px;
+    border-bottom: 2px solid var(--bg);
+  }
+  .card-header .icon {
+    width: 36px; height: 36px; border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.1em; flex-shrink: 0;
+  }
+  .icon-blue { background: #e8f4fd; color: var(--accent); }
+  .icon-green { background: #e6f9f1; color: var(--success); }
+  .icon-red { background: #fde8e8; color: var(--accent-bright); }
+  .icon-purple { background: #f0e6ff; color: #6c5ce7; }
+  .icon-orange { background: #fff3e0; color: #e17055; }
+  .card-header h2 { font-size: 1em; font-weight: 700; color: var(--primary); }
+
+  /* ===== FORM FIELDS ===== */
+  .row { display: flex; gap: 16px; margin-bottom: 16px; flex-wrap: wrap; }
+  .field { display: flex; flex-direction: column; flex: 1; min-width: 180px; }
+  .field label {
+    font-size: 0.72em; font-weight: 600; color: var(--text-light);
+    margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.8px;
+  }
+  .field input, .field textarea, .field select {
+    padding: 11px 14px; border: 1.5px solid var(--border); border-radius: 10px;
+    font-size: 0.92em; font-family: 'Inter', sans-serif;
+    transition: all 0.25s; background: var(--bg);
+  }
+  .field input:focus, .field textarea:focus {
+    outline: none; border-color: var(--accent); background: #fff;
+    box-shadow: 0 0 0 3px rgba(15,52,96,0.08);
+  }
+  .field textarea { resize: vertical; min-height: 90px; }
+
+  /* ===== ITEMS TABLE ===== */
+  .items-wrap { overflow-x: auto; margin-top: 8px; }
+  .items-table { width: 100%; border-collapse: separate; border-spacing: 0; }
+  .items-table thead th {
+    background: var(--primary); color: #fff; padding: 12px 14px;
+    text-align: left; font-size: 0.72em; text-transform: uppercase;
+    letter-spacing: 0.8px; font-weight: 600;
+  }
+  .items-table thead th:first-child { border-radius: 10px 0 0 0; }
+  .items-table thead th:last-child { border-radius: 0 10px 0 0; }
+  .items-table td {
+    padding: 10px 12px; border-bottom: 1px solid var(--border);
+    vertical-align: top; background: #fff;
+  }
+  .items-table tr:hover td { background: #fafbfe; }
+  .items-table input, .items-table textarea {
+    width: 100%; padding: 9px 12px; border: 1.5px solid var(--border);
+    border-radius: 8px; font-size: 0.88em; font-family: 'Inter', sans-serif;
+    background: var(--bg); transition: all 0.2s;
+  }
+  .items-table textarea { min-height: 56px; resize: vertical; }
+  .items-table input:focus, .items-table textarea:focus {
+    outline: none; border-color: var(--accent); background: #fff;
+    box-shadow: 0 0 0 3px rgba(15,52,96,0.06);
+  }
+  .col-desc { width: 38%; }
+  .col-qty { width: 11%; }
+  .col-unit { width: 17%; }
+  .col-sub { width: 18%; }
+  .col-act { width: 16%; text-align: center; }
+
+  .subtotal-display {
+    text-align: right; font-weight: 700; color: var(--accent);
+    padding: 9px 12px; background: #f0f4f8; border-radius: 8px;
+    font-size: 0.92em; white-space: nowrap;
+  }
+
+  .total-bar {
+    display: flex; justify-content: flex-end; align-items: center;
+    margin-top: 18px; padding: 16px 24px;
+    background: linear-gradient(135deg, var(--primary) 0%, var(--accent) 100%);
+    border-radius: 10px; gap: 24px;
+  }
+  .total-bar span { color: #fff; font-size: 1.15em; font-weight: 700; }
+  .total-bar .total-value { font-size: 1.4em; }
+
+  /* ===== BUTTONS ===== */
+  .btn {
+    padding: 10px 20px; border: none; border-radius: 10px; cursor: pointer;
+    font-size: 0.88em; font-weight: 600; font-family: 'Inter', sans-serif;
+    transition: all 0.25s; display: inline-flex;
+    align-items: center; gap: 8px; white-space: nowrap;
+  }
+  .btn:active { transform: scale(0.97); }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-primary:hover { background: var(--primary); box-shadow: 0 4px 16px rgba(15,52,96,0.3); }
+  .btn-success {
+    background: linear-gradient(135deg, var(--success) 0%, var(--success-dark) 100%);
+    color: #fff; font-size: 1em; padding: 14px 32px;
+    box-shadow: 0 4px 16px rgba(0,184,148,0.3);
+  }
+  .btn-success:hover { box-shadow: 0 6px 24px rgba(0,184,148,0.4); transform: translateY(-2px); }
+  .btn-danger { background: var(--danger); color: #fff; padding: 8px 14px; font-size: 0.78em; }
+  .btn-danger:hover { background: #c0392b; }
+  .btn-outline { background: transparent; border: 1.5px solid var(--accent); color: var(--accent); }
+  .btn-outline:hover { background: var(--accent); color: #fff; }
+  .btn-ghost { background: rgba(255,255,255,0.15); color: #fff; border: 1px solid rgba(255,255,255,0.3); padding: 8px 16px; font-size: 0.8em; }
+  .btn-ghost:hover { background: rgba(255,255,255,0.25); }
+  .btn-xml { background: #6c5ce7; color: #fff; }
+  .btn-xml:hover { background: #5a4bd1; box-shadow: 0 4px 16px rgba(108,92,231,0.3); }
+  .btn-load { background: #e17055; color: #fff; }
+  .btn-load:hover { background: #d35400; box-shadow: 0 4px 16px rgba(225,112,85,0.3); }
+
+  .actions-bar {
+    display: flex; justify-content: center; gap: 14px; margin: 32px 0 12px;
+    flex-wrap: wrap;
+  }
+
+  /* ===== XML HISTORY PANEL ===== */
+  .history-panel { display: none; }
+  .history-panel.active { display: block; }
+  .history-list { list-style: none; }
+  .history-item {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 14px 18px; border: 1px solid var(--border); border-radius: 10px;
+    margin-bottom: 10px; background: var(--bg); transition: all 0.2s;
+  }
+  .history-item:hover { border-color: var(--accent); background: #f0f4fa; }
+  .history-info h4 { font-size: 0.92em; font-weight: 600; color: var(--primary); }
+  .history-info p { font-size: 0.78em; color: var(--text-light); margin-top: 2px; }
+  .history-actions { display: flex; gap: 8px; }
+  .history-empty {
+    text-align: center; padding: 30px; color: var(--text-light);
+    font-size: 0.9em;
+  }
+
+  /* ===== TOAST ===== */
+  .toast {
+    position: fixed; bottom: 30px; right: 30px; padding: 14px 22px;
+    background: var(--primary); color: #fff; border-radius: 10px;
+    font-size: 0.9em; font-weight: 500; box-shadow: 0 8px 30px rgba(0,0,0,0.2);
+    transform: translateY(100px); opacity: 0; transition: all 0.4s;
+    z-index: 999;
+  }
+  .toast.show { transform: translateY(0); opacity: 1; }
+
+  /* ===== HIDDEN FILE INPUT ===== */
+  #xmlFileInput { display: none; }
+
+  /* ===== RESPONSIVE ===== */
+  @media (max-width: 640px) {
+    .row { flex-direction: column; gap: 12px; }
+    .field { min-width: 100%; }
+    .top-bar-inner { flex-direction: column; gap: 12px; text-align: center; }
+    .top-bar-actions { justify-content: center; }
+    .card { padding: 20px 18px; }
+    .logo-text { font-size: 1.2em; }
+    .actions-bar { flex-direction: column; align-items: stretch; }
+    .actions-bar .btn { justify-content: center; }
+  }
+</style>
+</head>
+<body>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<!-- HIDDEN XML INPUT -->
+<input type="file" id="xmlFileInput" accept=".xml" multiple>
+
+<!-- TOP BAR -->
+<div class="top-bar">
+  <div class="top-bar-inner">
+    <div class="logo-area">
+      <div class="logo-circle">
+        <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="50" cy="50" r="48" fill="#1a1a2e"/>
+          <text x="50" y="62" text-anchor="middle" fill="#fff" font-family="Georgia, serif" font-style="italic" font-weight="bold" font-size="42">TG</text>
+        </svg>
+      </div>
+      <div>
+        <div class="logo-text">TECNOGAM
+          <span class="logo-sub">Serviços em Equipamentos Eletro-Eletrônicos</span>
+        </div>
+      </div>
+    </div>
+    <div class="top-bar-actions">
+      <button class="btn btn-ghost" onclick="toggleHistory()">
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 12h18M3 6h18M3 18h18"/></svg>
+        Histórico
+      </button>
+    </div>
+  </div>
+</div>
+
+<div class="container">
+
+  <!-- HISTORY PANEL -->
+  <div class="card history-panel" id="historyPanel">
+    <div class="card-header">
+      <div class="icon icon-purple"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 8v4l3 3"/><circle cx="12" cy="12" r="10"/></svg></div>
+      <h2>Histórico de Orçamentos</h2>
+    </div>
+    <div style="display:flex;gap:10px;margin-bottom:18px;flex-wrap:wrap;">
+      <button class="btn btn-load" onclick="document.getElementById('xmlFileInput').click()">
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        Carregar XML(s)
+      </button>
+    </div>
+    <ul class="history-list" id="historyList">
+      <li class="history-empty" id="historyEmpty">Nenhum orçamento carregado. Salve ou carregue um XML para começar.</li>
+    </ul>
+  </div>
+
+  <!-- DADOS DA EMPRESA -->
+  <div class="card">
+    <div class="card-header">
+      <div class="icon icon-blue">
+        <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 21h18M3 7v14M21 7v14M6 11h4M6 15h4M14 11h4M14 15h4M10 21V7l2-4 2 4v14"/></svg>
+      </div>
+      <h2>Dados da Empresa</h2>
+    </div>
+    <div class="row">
+      <div class="field" style="flex:2">
+        <label>Razão Social</label>
+        <input type="text" id="empresaNome" value="Tecnogam Serv em Equip. LTDA">
+      </div>
+      <div class="field">
+        <label>CNPJ</label>
+        <input type="text" id="empresaCnpj" value="10.641.598/0001-51">
+      </div>
+    </div>
+    <div class="row">
+      <div class="field" style="flex:2">
+        <label>Endereço</label>
+        <input type="text" id="empresaEndereco" value="Rua F n 30 bairro: Passaré">
+      </div>
+      <div class="field">
+        <label>CEP / Cidade / UF</label>
+        <input type="text" id="empresaCidade" value="CEP 60743-842 Fortaleza, Ceará">
+      </div>
+    </div>
+    <div class="row">
+      <div class="field">
+        <label>Email</label>
+        <input type="email" id="empresaEmail" value="felipe.tecnogam@gmail.com">
+      </div>
+      <div class="field">
+        <label>Telefone</label>
+        <input type="text" id="empresaTelefone" value="(85) 99970-7755">
+      </div>
+    </div>
+  </div>
+
+  <!-- DADOS DO ORÇAMENTO -->
+  <div class="card">
+    <div class="card-header">
+      <div class="icon icon-green">
+        <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+      </div>
+      <h2>Dados do Orçamento</h2>
+    </div>
+    <div class="row">
+      <div class="field">
+        <label>Nº do Orçamento</label>
+        <div style="display:flex;gap:6px;">
+          <input type="text" id="orcNumero" readonly style="flex:1;background:#eef1f6;font-weight:700;letter-spacing:0.5px;font-family:monospace;font-size:0.95em;">
+          <button class="btn btn-outline" onclick="gerarNumeroOrcamento()" title="Gerar novo número" style="padding:8px 12px;flex-shrink:0;">
+            <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 11-2.12-9.36L23 10"/></svg>
+          </button>
+        </div>
+      </div>
+      <div class="field">
+        <label>Data de Emissão</label>
+        <input type="date" id="orcData">
+      </div>
+      <div class="field">
+        <label>Validade (meses)</label>
+        <input type="number" id="orcValidade" value="3" min="1">
+      </div>
+    </div>
+    <div class="row">
+      <div class="field" style="flex:2">
+        <label>Título do Orçamento</label>
+        <input type="text" id="orcTitulo" placeholder="Ex: COLETA DE AGUA E ENSAIO PRE E PÓS OSMOSE">
+      </div>
+      <div class="field">
+        <label>Cliente</label>
+        <input type="text" id="orcCliente" placeholder="Ex: HOSPITAL SANTA MARIA HAP VIDA">
+      </div>
+    </div>
+  </div>
+
+  <!-- ITENS DO ORÇAMENTO -->
+  <div class="card">
+    <div class="card-header">
+      <div class="icon icon-red">
+        <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="1" y="3" width="22" height="18" rx="2"/><line x1="1" y1="9" x2="23" y2="9"/><line x1="1" y1="15" x2="23" y2="15"/><line x1="9" y1="3" x2="9" y2="21"/></svg>
+      </div>
+      <h2>Itens do Orçamento</h2>
+    </div>
+    <div class="items-wrap">
+      <table class="items-table">
+        <thead>
+          <tr>
+            <th class="col-desc">Produto ou Serviço</th>
+            <th class="col-qty">Qtd</th>
+            <th class="col-unit">Unitário (R$)</th>
+            <th class="col-sub">Subtotal</th>
+            <th class="col-act">Ação</th>
+          </tr>
+        </thead>
+        <tbody id="itemsBody"></tbody>
+      </table>
+    </div>
+
+    <div style="margin-top: 16px;">
+      <button class="btn btn-outline" onclick="addItem()">
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        Adicionar Item
+      </button>
+    </div>
+
+    <div class="total-bar">
+      <span>TOTAL</span>
+      <span class="total-value" id="totalGeral">R$ 0,00</span>
+    </div>
+  </div>
+
+  <!-- OBSERVAÇÕES -->
+  <div class="card">
+    <div class="card-header">
+      <div class="icon icon-orange">
+        <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+      </div>
+      <h2>Observações</h2>
+    </div>
+    <div class="field">
+      <textarea id="observacoes" rows="4" placeholder="Observações adicionais do orçamento..."></textarea>
+    </div>
+  </div>
+
+  <!-- ACTION BUTTONS -->
+  <div class="actions-bar">
+    <button class="btn btn-success" onclick="gerarPDF()">
+      <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><polyline points="9 15 12 18 15 15"/></svg>
+      Gerar e Baixar PDF
+    </button>
+    <button class="btn btn-xml" onclick="salvarXML()">
+      <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+      Salvar XML
+    </button>
+    <button class="btn btn-load" onclick="document.getElementById('xmlFileInput').click()">
+      <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+      Carregar XML
+    </button>
+  </div>
+</div>
+
+<script>
+const { jsPDF } = window.jspdf;
+
+// ========== TOAST ==========
+function showToast(msg, duration = 3000) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), duration);
+}
+
+// ========== AUTO NUMBER ==========
+function gerarNumeroOrcamento() {
+  const now = new Date();
+  const p = (n, d=2) => String(n).padStart(d, '0');
+  const rand = p(Math.floor(Math.random() * 100));
+  const num = `${p(now.getFullYear() % 100)}${p(now.getMonth()+1)}${p(now.getDate())}-${p(now.getHours())}${p(now.getMinutes())}${p(now.getSeconds())}-${rand}`;
+  document.getElementById('orcNumero').value = num;
+  return num;
+}
+gerarNumeroOrcamento();
+
+// ========== DATE ==========
+document.getElementById('orcData').valueAsDate = new Date();
+
+// ========== ITEMS ==========
+let nextId = 0;
+
+function addItem(desc='', qty='1', unit='') {
+  const id = nextId++;
+  const tr = document.createElement('tr');
+  tr.id = 'item-' + id;
+  tr.innerHTML = `
+    <td><textarea placeholder="Descrição do produto/serviço..." oninput="recalc()">${desc}</textarea></td>
+    <td><input type="number" min="0" step="1" value="${qty}" oninput="recalc()"></td>
+    <td><input type="text" value="${unit}" oninput="recalc()" placeholder="0,00"></td>
+    <td><div class="subtotal-display">R$ 0,00</div></td>
+    <td style="text-align:center;vertical-align:middle">
+      <button class="btn btn-danger" onclick="removeItem(${id})">
+        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"/></svg>
+        Remover
+      </button>
+    </td>
+  `;
+  document.getElementById('itemsBody').appendChild(tr);
+  recalc();
+}
+
+function removeItem(id) {
+  const row = document.getElementById('item-' + id);
+  if (row) row.remove();
+  recalc();
+}
+
+function parseNumber(str) {
+  if (!str) return 0;
+  let s = str.replace(/\s/g, '');
+  if (s.includes(',')) { s = s.replace(/\./g, '').replace(',', '.'); }
+  const n = parseFloat(s);
+  return isNaN(n) ? 0 : n;
+}
+
+function formatBRL(value) {
+  return 'R$ ' + value.toFixed(2).replace('.', ',').replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+}
+
+function recalc() {
+  let total = 0;
+  document.getElementById('itemsBody').querySelectorAll('tr').forEach(row => {
+    const inputs = row.querySelectorAll('input');
+    const qty = parseFloat(inputs[0].value) || 0;
+    const unit = parseNumber(inputs[1].value);
+    const sub = qty * unit;
+    total += sub;
+    row.querySelector('.subtotal-display').textContent = formatBRL(sub);
+  });
+  document.getElementById('totalGeral').textContent = formatBRL(total);
+}
+
+addItem();
+
+// ========== XML SAVE / LOAD ==========
+function gatherFormData() {
+  const items = [];
+  document.getElementById('itemsBody').querySelectorAll('tr').forEach(row => {
+    const desc = row.querySelector('textarea').value;
+    const inputs = row.querySelectorAll('input');
+    items.push({ desc, qty: inputs[0].value, unit: inputs[1].value });
+  });
+  return {
+    empresa: {
+      nome: document.getElementById('empresaNome').value,
+      cnpj: document.getElementById('empresaCnpj').value,
+      endereco: document.getElementById('empresaEndereco').value,
+      cidade: document.getElementById('empresaCidade').value,
+      email: document.getElementById('empresaEmail').value,
+      telefone: document.getElementById('empresaTelefone').value,
+    },
+    orcamento: {
+      numero: document.getElementById('orcNumero').value,
+      data: document.getElementById('orcData').value,
+      validade: document.getElementById('orcValidade').value,
+      titulo: document.getElementById('orcTitulo').value,
+      cliente: document.getElementById('orcCliente').value,
+    },
+    items,
+    observacoes: document.getElementById('observacoes').value,
+  };
+}
+
+function escapeXml(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function salvarXML() {
+  const d = gatherFormData();
+  let xml = '<?xml version="1.0" encoding="UTF-8"?>\n<orcamento>\n';
+  xml += '  <empresa>\n';
+  for (const [k, v] of Object.entries(d.empresa)) xml += `    <${k}>${escapeXml(v)}</${k}>\n`;
+  xml += '  </empresa>\n';
+  xml += '  <dados>\n';
+  for (const [k, v] of Object.entries(d.orcamento)) xml += `    <${k}>${escapeXml(v)}</${k}>\n`;
+  xml += '  </dados>\n';
+  xml += '  <itens>\n';
+  d.items.forEach(item => {
+    xml += `    <item>\n      <descricao>${escapeXml(item.desc)}</descricao>\n      <quantidade>${escapeXml(item.qty)}</quantidade>\n      <unitario>${escapeXml(item.unit)}</unitario>\n    </item>\n`;
+  });
+  xml += '  </itens>\n';
+  xml += `  <observacoes>${escapeXml(d.observacoes)}</observacoes>\n`;
+  xml += '</orcamento>';
+
+  const blob = new Blob([xml], { type: 'application/xml' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `Orcamento_${d.orcamento.numero}_${d.orcamento.data || 'sem-data'}.xml`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+
+  addToHistory(d);
+  showToast('XML salvo com sucesso!');
+}
+
+function loadXMLData(xmlStr) {
+  const parser = new DOMParser();
+  const xmlDoc = parser.parseFromString(xmlStr, 'text/xml');
+  const getText = (parent, tag) => {
+    const el = parent.getElementsByTagName(tag)[0];
+    return el ? el.textContent : '';
+  };
+
+  const empresa = xmlDoc.getElementsByTagName('empresa')[0];
+  if (empresa) {
+    document.getElementById('empresaNome').value = getText(empresa, 'nome');
+    document.getElementById('empresaCnpj').value = getText(empresa, 'cnpj');
+    document.getElementById('empresaEndereco').value = getText(empresa, 'endereco');
+    document.getElementById('empresaCidade').value = getText(empresa, 'cidade');
+    document.getElementById('empresaEmail').value = getText(empresa, 'email');
+    document.getElementById('empresaTelefone').value = getText(empresa, 'telefone');
+  }
+
+  const dados = xmlDoc.getElementsByTagName('dados')[0];
+  if (dados) {
+    document.getElementById('orcNumero').value = getText(dados, 'numero');
+    document.getElementById('orcData').value = getText(dados, 'data');
+    document.getElementById('orcValidade').value = getText(dados, 'validade');
+    document.getElementById('orcTitulo').value = getText(dados, 'titulo');
+    document.getElementById('orcCliente').value = getText(dados, 'cliente');
+  }
+
+  document.getElementById('itemsBody').innerHTML = '';
+  const itemEls = xmlDoc.getElementsByTagName('item');
+  for (let i = 0; i < itemEls.length; i++) {
+    const desc = getText(itemEls[i], 'descricao');
+    const qty = getText(itemEls[i], 'quantidade');
+    const unit = getText(itemEls[i], 'unitario');
+    addItem(desc, qty, unit);
+  }
+  if (itemEls.length === 0) addItem();
+
+  document.getElementById('observacoes').value = getText(xmlDoc.documentElement, 'observacoes');
+  recalc();
+}
+
+document.getElementById('xmlFileInput').addEventListener('change', function(e) {
+  Array.from(e.target.files).forEach(file => {
+    const reader = new FileReader();
+    reader.onload = function(ev) {
+      loadXMLData(ev.target.result);
+      const d = gatherFormData();
+      addToHistory(d);
+      showToast(`Orçamento "${d.orcamento.numero}" carregado!`);
+    };
+    reader.readAsText(file);
+  });
+  e.target.value = '';
+});
+
+// ========== HISTORY ==========
+let history = [];
+
+function toggleHistory() {
+  document.getElementById('historyPanel').classList.toggle('active');
+}
+
+function addToHistory(d) {
+  let total = 0;
+  d.items.forEach(item => {
+    const qty = parseFloat(item.qty) || 0;
+    const unit = parseNumber(item.unit);
+    total += qty * unit;
+  });
+
+  const idx = history.findIndex(h => h.numero === d.orcamento.numero && h.data === d.orcamento.data);
+  const entry = {
+    numero: d.orcamento.numero,
+    cliente: d.orcamento.cliente,
+    data: d.orcamento.data,
+    titulo: d.orcamento.titulo,
+    total,
+    formData: JSON.parse(JSON.stringify(d)),
+  };
+  if (idx >= 0) { history[idx] = entry; } else { history.push(entry); }
+  renderHistory();
+}
+
+function renderHistory() {
+  const list = document.getElementById('historyList');
+  const empty = document.getElementById('historyEmpty');
+  if (history.length === 0) {
+    list.innerHTML = '';
+    list.appendChild(empty);
+    empty.style.display = '';
+    return;
+  }
+  empty.style.display = 'none';
+  list.innerHTML = history.map((h, i) => `
+    <li class="history-item">
+      <div class="history-info">
+        <h4>Orçamento nº ${h.numero} — ${h.cliente || 'Sem cliente'}</h4>
+        <p>${h.data ? formatDateBR(h.data) : 'Sem data'} &nbsp;|&nbsp; ${h.titulo || 'Sem título'} &nbsp;|&nbsp; <strong>${formatBRL(h.total)}</strong></p>
+      </div>
+      <div class="history-actions">
+        <button class="btn btn-primary" onclick="loadFromHistory(${i})" style="font-size:0.78em;padding:8px 14px;">Carregar</button>
+        <button class="btn btn-danger" onclick="removeFromHistory(${i})">
+          <svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+    </li>
+  `).join('');
+}
+
+function loadFromHistory(idx) {
+  const d = history[idx].formData;
+  document.getElementById('empresaNome').value = d.empresa.nome;
+  document.getElementById('empresaCnpj').value = d.empresa.cnpj;
+  document.getElementById('empresaEndereco').value = d.empresa.endereco;
+  document.getElementById('empresaCidade').value = d.empresa.cidade;
+  document.getElementById('empresaEmail').value = d.empresa.email;
+  document.getElementById('empresaTelefone').value = d.empresa.telefone;
+  document.getElementById('orcNumero').value = d.orcamento.numero;
+  document.getElementById('orcData').value = d.orcamento.data;
+  document.getElementById('orcValidade').value = d.orcamento.validade;
+  document.getElementById('orcTitulo').value = d.orcamento.titulo;
+  document.getElementById('orcCliente').value = d.orcamento.cliente;
+  document.getElementById('observacoes').value = d.observacoes;
+  document.getElementById('itemsBody').innerHTML = '';
+  d.items.forEach(item => addItem(item.desc, item.qty, item.unit));
+  if (d.items.length === 0) addItem();
+  recalc();
+  showToast(`Orçamento nº ${d.orcamento.numero} carregado!`);
+}
+
+function removeFromHistory(idx) {
+  history.splice(idx, 1);
+  renderHistory();
+}
+
+// ========== PDF GENERATION ==========
+function formatDateBR(dateStr) {
+  const months = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+  const d = new Date(dateStr + 'T12:00:00');
+  return `${String(d.getDate()).padStart(2,'0')} de ${months[d.getMonth()]} de ${d.getFullYear()}`;
+}
+
+function drawLogo(doc, x, y, size) {
+  doc.setFillColor(26, 26, 46);
+  doc.circle(x + size/2, y + size/2, size/2, 'F');
+  doc.setFont('times', 'bolditalic');
+  doc.setFontSize(size * 1.6);
+  doc.setTextColor(255, 255, 255);
+  doc.text('TG', x + size/2, y + size * 0.65, { align: 'center' });
+  doc.setTextColor(30, 30, 30);
+}
+
+function gerarPDF() {
+  const doc = new jsPDF({ unit: 'mm', format: 'a4' });
+  const pageW = 210, pageH = 297;
+  const marginL = 18, marginR = 18;
+  const contentW = pageW - marginL - marginR;
+  const footerH = 20;
+  const maxY = pageH - footerH - 12;
+
+  const empresa = {
+    nome: document.getElementById('empresaNome').value,
+    cnpj: document.getElementById('empresaCnpj').value,
+    endereco: document.getElementById('empresaEndereco').value,
+    cidade: document.getElementById('empresaCidade').value,
+    email: document.getElementById('empresaEmail').value,
+    telefone: document.getElementById('empresaTelefone').value,
+  };
+  const orc = {
+    numero: document.getElementById('orcNumero').value,
+    data: document.getElementById('orcData').value,
+    validade: document.getElementById('orcValidade').value,
+    titulo: document.getElementById('orcTitulo').value,
+    cliente: document.getElementById('orcCliente').value,
+  };
+  const observacoes = document.getElementById('observacoes').value;
+
+  const tableItems = [];
+  let totalGeral = 0;
+  document.getElementById('itemsBody').querySelectorAll('tr').forEach(row => {
+    const desc = row.querySelector('textarea').value;
+    const inputs = row.querySelectorAll('input');
+    const qty = parseFloat(inputs[0].value) || 0;
+    const unit = parseNumber(inputs[1].value);
+    const sub = qty * unit;
+    totalGeral += sub;
+    tableItems.push({ desc, qty, unit, sub });
+  });
+
+  let pageNum = 1;
+
+  function drawFooter() {
+    const y = pageH - footerH;
+    doc.setDrawColor(26, 26, 46);
+    doc.setLineWidth(0.6);
+    doc.line(marginL, y, pageW - marginR, y);
+    doc.setFontSize(6.5);
+    doc.setFont('helvetica', 'bold');
+    doc.setTextColor(50, 50, 50);
+    const lines = [
+      `TECNOGAM SERV. EM EQUIP. ELETRO-ELETRONICOS LTDA`,
+      `CNPJ: ${empresa.cnpj}`,
+      `${empresa.endereco} — ${empresa.cidade}`,
+      `Telefone: ${empresa.telefone}  |  Email: ${empresa.email}`
+    ];
+    let fy = y + 3.5;
+    lines.forEach(l => { doc.text(l, pageW/2, fy, { align: 'center' }); fy += 3.2; });
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(7);
+    doc.text(`${pageNum}`, pageW - marginR, pageH - 5, { align: 'right' });
+  }
+
+  function checkPage(y, needed) {
+    if (y + needed > maxY) {
+      drawFooter();
+      doc.addPage();
+      pageNum++;
+      return 28;
+    }
+    return y;
+  }
+
+  let y = 18;
+
+  drawLogo(doc, marginL, y - 4, 14);
+
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(14);
+  doc.setTextColor(26, 26, 46);
+  doc.text('TECNOGAM', marginL + 17, y + 3);
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(7);
+  doc.setTextColor(100, 100, 100);
+  doc.text('Serviços em Equipamentos Eletro-Eletrônicos', marginL + 17, y + 8);
+
+  y += 16;
+
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(8);
+  doc.setTextColor(70, 70, 70);
+  doc.text(`CNPJ: ${empresa.cnpj}`, marginL, y);
+  y += 3.8;
+  doc.text(`${empresa.endereco} — ${empresa.cidade}`, marginL, y);
+  y += 3.8;
+  doc.text(`${empresa.email}  |  Tel: ${empresa.telefone}`, marginL, y);
+
+  const boxW = 60, boxH = 24, boxX = pageW - marginR - boxW, boxY = 16;
+  doc.setFillColor(248, 249, 252);
+  doc.setDrawColor(200, 205, 215);
+  doc.setLineWidth(0.3);
+  doc.roundedRect(boxX, boxY, boxW, boxH, 3, 3, 'FD');
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(9);
+  doc.setTextColor(26, 26, 46);
+  doc.text(`Orçamento nº ${orc.numero}`, boxX + boxW/2, boxY + 7, { align: 'center' });
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(7.5);
+  doc.setTextColor(80, 80, 80);
+  doc.text(`Emitido em: ${formatDateBR(orc.data)}`, boxX + boxW/2, boxY + 13, { align: 'center' });
+  doc.text(`Válido por ${String(orc.validade).padStart(2,'0')} meses`, boxX + boxW/2, boxY + 18, { align: 'center' });
+
+  y += 8;
+
+  doc.setDrawColor(26, 26, 46);
+  doc.setLineWidth(0.8);
+  doc.line(marginL, y, pageW - marginR, y);
+  y += 8;
+
+  if (orc.titulo) {
+    doc.setFillColor(26, 26, 46);
+    const titleText = `ORÇAMENTO — ${orc.titulo.toUpperCase()}`;
+    const titleLines = doc.splitTextToSize(titleText, contentW - 12);
+    const barH = titleLines.length * 5 + 6;
+    doc.roundedRect(marginL, y - 3, contentW, barH, 2, 2, 'F');
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(9.5);
+    doc.setTextColor(255, 255, 255);
+    doc.text(titleLines, marginL + 6, y + 2.5);
+    y += barH + 4;
+  }
+
+  if (orc.cliente) {
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(10);
+    doc.setTextColor(26, 26, 46);
+    doc.text(orc.cliente.toUpperCase(), marginL, y);
+    y += 9;
+  }
+
+  const colX = {
+    desc: marginL + 2,
+    qty: marginL + contentW * 0.40,
+    unit: marginL + contentW * 0.56,
+    sub: marginL + contentW * 0.78,
+  };
+
+  function drawTableHeader(yy) {
+    const hh = 8;
+    doc.setFillColor(26, 26, 46);
+    doc.roundedRect(marginL, yy, contentW, hh, 1.5, 1.5, 'F');
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(7.5);
+    doc.setTextColor(255, 255, 255);
+    const ty = yy + 5.5;
+    doc.text('PRODUTO OU SERVIÇO', colX.desc, ty);
+    doc.text('QTD', colX.qty, ty);
+    doc.text('UNITÁRIO', colX.unit, ty);
+    doc.text('SUBTOTAL', colX.sub, ty);
+    doc.setTextColor(30, 30, 30);
+    return yy + hh + 4;
+  }
+
+  y = drawTableHeader(y);
+
+  tableItems.forEach((item, idx) => {
+    const descLines = doc.splitTextToSize(item.desc || '', contentW * 0.36);
+    const rowH = Math.max(descLines.length * 4.2 + 4, 10);
+
+    y = checkPage(y, rowH + 2);
+    if (y === 28) y = drawTableHeader(y);
+
+    if (idx % 2 === 0) {
+      doc.setFillColor(248, 249, 252);
+      doc.rect(marginL, y - 3, contentW, rowH, 'F');
+    }
+
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(8.5);
+    doc.setTextColor(40, 40, 40);
+    doc.text(descLines, colX.desc, y);
+    doc.text(String(item.qty), colX.qty, y);
+    doc.text(formatBRL(item.unit), colX.unit, y);
+    doc.setFont('helvetica', 'bold');
+    doc.text(formatBRL(item.sub), colX.sub, y);
+
+    y += rowH;
+
+    doc.setDrawColor(220, 225, 230);
+    doc.setLineWidth(0.15);
+    doc.line(marginL, y - 2, pageW - marginR, y - 2);
+  });
+
+  y = checkPage(y, 16);
+  if (y === 28) y = 38;
+  y += 4;
+  const totalBarH = 10;
+  doc.setFillColor(26, 26, 46);
+  doc.roundedRect(marginL + contentW * 0.38, y, contentW * 0.62, totalBarH, 2, 2, 'F');
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(11);
+  doc.setTextColor(255, 255, 255);
+  doc.text('TOTAL', marginL + contentW * 0.45, y + 7);
+  doc.text(formatBRL(totalGeral), pageW - marginR - 4, y + 7, { align: 'right' });
+  y += totalBarH + 16;
+
+  y = checkPage(y, 22);
+  if (y === 28) y = 40;
+  doc.setDrawColor(150, 150, 150);
+  doc.setLineWidth(0.3);
+  const lineStart = marginL + contentW * 0.15;
+  const lineEnd = marginL + contentW * 0.85;
+  doc.line(lineStart, y, lineEnd, y);
+  y += 5;
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(8);
+  doc.setTextColor(120, 120, 120);
+  doc.text('Autorizado por', marginL + contentW * 0.32, y);
+  doc.text('Data', marginL + contentW * 0.62, y);
+  y += 14;
+
+  if (observacoes && observacoes.trim()) {
+    y = checkPage(y, 28);
+    if (y === 28) y = 38;
+
+    doc.setFillColor(255, 248, 240);
+    doc.setDrawColor(233, 69, 96);
+    doc.setLineWidth(0.4);
+    const obsLines = doc.splitTextToSize(observacoes, contentW - 14);
+    const obsH = obsLines.length * 3.8 + 14;
+    doc.roundedRect(marginL, y - 2, contentW, obsH, 2, 2, 'FD');
+
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(9);
+    doc.setTextColor(233, 69, 96);
+    doc.text('Observações', marginL + 6, y + 5);
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(7.5);
+    doc.setTextColor(60, 60, 60);
+    let oy = y + 11;
+    obsLines.forEach(line => {
+      doc.text(line, marginL + 6, oy);
+      oy += 3.8;
+    });
+    y += obsH + 6;
+  }
+
+  drawFooter();
+
+  const fileName = `Orcamento_${orc.numero}_${orc.data || 'sem-data'}.pdf`;
+  doc.save(fileName);
+  showToast('PDF gerado com sucesso!');
+}
+</script>
+
+</body>
+</html>
